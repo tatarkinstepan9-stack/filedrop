@@ -10,37 +10,60 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        id: setup-java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.24.5'
           channel: 'stable'
+
+      - name: Point Flutter to JDK 17
+        run: flutter config --jdk-dir="$JAVA_HOME"
+
       - run: flutter create --project-name file_drop --platforms=android app
       - run: cp lib/main.dart app/lib/main.dart
       - run: cp pubspec.yaml app/pubspec.yaml
+
       - working-directory: app
         run: flutter pub get
+
+      - working-directory: app
+        run: echo "org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m" >> android/gradle.properties
+
       - working-directory: app
         run: flutter build apk --release
+
       - uses: actions/upload-artifact@v4
         with:
           name: apk
           path: app/build/app/outputs/flutter-apk/app-release.apk
 
   windows:
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.24.5'
           channel: 'stable'
+
       - run: flutter create --project-name file_drop --platforms=windows app
       - run: cp lib/main.dart app/lib/main.dart
       - run: cp pubspec.yaml app/pubspec.yaml
+
       - working-directory: app
         run: flutter pub get
+
       - working-directory: app
         run: flutter build windows --release
+
       - uses: actions/upload-artifact@v4
         with:
           name: windows
